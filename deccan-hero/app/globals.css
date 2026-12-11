@@ -1,0 +1,346 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #1c1b1f;
+  --color-slate: #4e545f;
+  --color-amber: #e8a24a;
+  --color-paper: #f2efe8;
+  --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --ink: #1c1b1f;
+  --slate: #4e545f;
+  --amber: #e8a24a;
+  --paper: #f2efe8;
+  --word: #0c0c0c;
+  --gutter: 64px;
+  /* Shared by every image layer so they stay pixel-aligned. */
+  --scene-position: 50% 50%;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+
+html {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.font-display {
+  font-family: var(--font-display), "League Gothic", "Arial Narrow", sans-serif;
+}
+
+/* ---------- Scene ---------- */
+
+/* Every image layer: same box, same object-fit/position => aligned.
+   10% taller (and a touch wider) than the stage so parallax never shows an edge.
+   The extra height sits mostly below the fold, which drops the truck a little
+   and lets more of the word show above the container roof. */
+.scene-layer {
+  position: absolute;
+  inset: -1% -4% -9%;
+  will-change: transform;
+  pointer-events: none;
+}
+.scene-layer > .scene-inner {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.scene-img {
+  object-fit: cover;
+  object-position: var(--scene-position);
+  user-select: none;
+}
+
+/* Night copies sit on top of their day copy and fade in. */
+.scene-night {
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* ---------- Driving illusion ---------- */
+
+/* The plates' own pixel space (3061x1312), scaled like object-fit: cover.
+   --is-scale is set from the layer box size in Hero. */
+.image-space {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3061px;
+  height: 1312px;
+  margin: -656px 0 0 -1530.5px;
+  /* --is-dx shifts the crop sideways (object-position x other than 50%). */
+  transform: translate(var(--is-dx, 0px), var(--is-dy, 0px)) scale(var(--is-scale, 0.6));
+  pointer-events: none;
+}
+
+/* The truck group in plate px; scaled about the vanishing point as it approaches. */
+.truck-drive {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3061px;
+  height: 1312px;
+}
+
+/* Portrait framing: the sky slides so its horizon meets the (smaller) plates'. */
+.l-sky {
+  translate: 0 var(--sky-dy, 0px);
+}
+
+/* Below the photo (only on screen in portrait): the road's own colour fading into the page. */
+.road-floor {
+  position: absolute;
+  left: -3000px;
+  width: 9061px;
+  top: 1306px;
+  height: 4000px;
+  background: linear-gradient(to bottom, rgb(46 42 40), var(--ink) 360px);
+}
+.road-floor-night {
+  background: linear-gradient(to bottom, rgb(34 33 34), var(--ink) 360px);
+}
+
+/* Portrait: dark scrim behind the copy (bottom 35%). */
+.ui-scrim {
+  display: none;
+}
+@media (orientation: portrait) {
+  .ui-scrim {
+    display: block;
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 35%;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(28 27 31 / 0), rgb(28 27 31 / 0.8) 32%, rgb(28 27 31 / 0.94));
+  }
+}
+
+/* Headlight bloom while far away (opacity/scale driven by depth). */
+.glow-boost {
+  opacity: 0;
+}
+
+/* Distance haze: the horizon colour, cut to the truck's silhouette. */
+.truck-fog {
+  position: absolute;
+  opacity: 0;
+  background: rgb(150 138 140);
+  -webkit-mask: url("/hero/motion/truck-mask.png") 0 0 / 100% 100% no-repeat;
+  mask: url("/hero/motion/truck-mask.png") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Reduced motion: no scroll story, so no long pinned section. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-pin {
+    height: 100svh;
+  }
+}
+
+.plate-cut {
+  position: absolute;
+}
+
+.truck-body,
+.truck-wheels,
+.truck-haze {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* Lane dashes: a 100x10 soft stroke, stretched along the lane by drive.ts. */
+.road-marks {
+  --dash: rgb(178 170 162);
+  --stud: rgb(214 132 46);
+}
+.dash,
+.stud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  transform-origin: 0 50%;
+  will-change: transform, opacity;
+}
+.dash {
+  width: 100px;
+  background: linear-gradient(to bottom, transparent 0%, var(--dash) 16%, var(--dash) 84%, transparent 100%);
+  /* no clip-path taper here: on 30 composited layers it costs ~2.3 ms/frame on an HD 530 */
+  opacity: 0;
+}
+.stud {
+  transform-origin: 50% 50%;
+  border-radius: 3px;
+  background: radial-gradient(closest-side, #ffd9a0, var(--stud) 60%, rgb(120 70 30 / 0.6));
+  opacity: 0;
+}
+
+/* Wheels */
+.wheel {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.wheel-ellipse {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.wheel-spin,
+.wheel-day,
+.wheel-night,
+.wheel-ellipse img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wheel-spin {
+  will-change: transform;
+}
+.wheel-blur {
+  opacity: 0.78;
+}
+
+/* Streetlight sweep, masked to the truck's silhouette. */
+.sweep-strength {
+  position: absolute; /* placed on the truck crop by StreetlightSweep */
+  opacity: 0.45;
+  pointer-events: none;
+}
+.sweep-mask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: url("/hero/motion/truck-mask.png"), linear-gradient(to bottom, #000 18%, rgb(0 0 0 / 0.5) 55%, rgb(0 0 0 / 0.15) 75%);
+  mask-image: url("/hero/motion/truck-mask.png"), linear-gradient(to bottom, #000 18%, rgb(0 0 0 / 0.5) 55%, rgb(0 0 0 / 0.15) 75%);
+  -webkit-mask-size: 100% 100%, 100% 100%;
+  mask-size: 100% 100%, 100% 100%;
+  -webkit-mask-position: 0 0, 0 0;
+  mask-position: 0 0, 0 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.sweep-band {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden; /* drive.ts uses autoAlpha: not composited between sweeps */
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    transparent 41%,
+    rgb(255 196 128 / 0.16) 46%,
+    rgb(255 206 150 / 0.42) 50%,
+    rgb(255 196 128 / 0.16) 54%,
+    transparent 59%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+}
+@media (max-width: 767px) {
+  .sweep-strength {
+    display: none;
+  }
+}
+
+/* Film grain: a static noise tile, shifted in steps (transform only). */
+.grain {
+  position: absolute;
+  inset: -50%;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.1 -0.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.08;
+  pointer-events: none;
+  animation: grain 0.9s steps(6) infinite;
+  will-change: transform;
+}
+@keyframes grain {
+  0% { transform: translate3d(0, 0, 0); }
+  17% { transform: translate3d(-3%, 2%, 0); }
+  33% { transform: translate3d(2%, -4%, 0); }
+  50% { transform: translate3d(-4%, -1%, 0); }
+  67% { transform: translate3d(4%, 3%, 0); }
+  83% { transform: translate3d(-1%, 4%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 50% 42%, transparent 55%, rgba(12, 12, 14, 0.55) 100%),
+    linear-gradient(to top, rgba(18, 17, 21, 0.78) 0%, rgba(18, 17, 21, 0.25) 24%, transparent 42%);
+}
+.vignette-night {
+  opacity: 0;
+  background: radial-gradient(110% 90% at 52% 45%, transparent 45%, rgba(6, 9, 20, 0.6) 100%);
+}
+
+/* Lines of display copy that rise out of a mask. */
+.line-mask {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.line-mask > span {
+  display: block;
+}
+
+/* Navbar glass */
+.nav-pill {
+  background: rgb(28 27 31 / 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px rgb(242 239 232 / 0.15);
+}
+
+.btn-amber {
+  background: var(--amber);
+  color: var(--ink);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.btn-amber:hover {
+  background: #f0b465;
+}
+.btn-amber:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain {
+    animation: none;
+  }
+}

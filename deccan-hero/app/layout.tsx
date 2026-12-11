@@ -1,0 +1,56 @@
+import type { Metadata, Viewport } from "next";
+import { League_Gothic } from "next/font/google";
+import "./globals.css";
+
+/*
+ * Display face for the big background word. Everything that uses it reads the
+ * single CSS variable --font-display, so swapping fonts is a one-line change.
+ *
+ * To switch to Humane later: put the files in public/fonts (or app/fonts) and
+ * replace this block with
+ *
+ *   import localFont from "next/font/local";
+ *   const display = localFont({
+ *     src: [{ path: "../public/fonts/Humane-Regular.woff2", weight: "400" }],
+ *     variable: "--font-display",
+ *     display: "swap",
+ *   });
+ */
+const display = League_Gothic({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-display",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Deccan Freight Lines — Trucking from Hyderabad",
+  description:
+    "Full-truckload freight across 64 cities, from Hyderabad. 480 trucks, running 24/7.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1C1B1F",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${display.variable} antialiased`}>
+      <head>
+        {/* Reopen at the top on reload (before the browser restores the old position). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "history.scrollRestoration='manual';window.scrollTo(0,0);",
+          }}
+        />
+        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
+        <link
+          rel="stylesheet"
+          href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap"
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
