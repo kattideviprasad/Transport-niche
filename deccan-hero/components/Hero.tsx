@@ -6,6 +6,7 @@ import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { DRIVE_FX, SWEEPS, placeRoad, startDriving } from "@/lib/drive";
 import { BOOST_ORIGIN, ORIGIN, depthScale, frame } from "@/lib/approach";
 import { cappedSizes } from "@/lib/sizes";
+import { scrollToTarget } from "@/lib/scroll";
 import BigWord from "./BigWord";
 import { Cut, ImageSpace, RoadMarks, StreetlightSweep, TruckFog, Wheels } from "./DriveLayers";
 
@@ -302,7 +303,7 @@ export default function Hero() {
   );
 
   return (
-    <section ref={root} aria-label="Deccan Freight Lines" className="hero-pin relative h-[300svh]">
+    <section ref={root} id="top" aria-label="Deccan Freight Lines" className="hero-pin relative h-[300svh]">
       <div
         data-stage
         className="invisible sticky top-0 h-svh w-full overflow-hidden bg-ink [contain:strict]"
@@ -411,14 +412,17 @@ export default function Hero() {
                 <br />
                 Delivery doesn&rsquo;t.
               </p>
-              <p className="mt-3 text-[16px] leading-[1.5] text-paper/75">
+              <p className="mt-3 text-[16px] leading-[1.5] text-muted">
                 24/7 trucking across 64 cities, from Hyderabad.
               </p>
             </div>
             <div className="intro-fade col-start-1 row-start-2 mt-4 md:mt-7">
               <a
-                id="quote"
-                href="#contact"
+                href="#quote"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToTarget("#quote");
+                }}
                 className="cta btn-amber group inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-bold"
               >
                 Get a quote
@@ -435,8 +439,8 @@ export default function Hero() {
                 key={s.label}
                 className={`stat flex flex-col-reverse px-5 first:pl-0 last:pr-0 md:px-7 ${i > 0 ? "border-l border-paper/15" : ""}`}
               >
-                <dt className="mt-1 text-[13px] text-paper/65">{s.label}</dt>
-                <dd data-stat className="text-[clamp(22px,2vw,30px)] font-medium tracking-[-0.02em] tabular-nums">
+                <dt className="mt-1.5 text-[13px] text-muted">{s.label}</dt>
+                <dd data-stat className="font-mono text-[clamp(20px,1.8vw,28px)] font-medium tracking-[-0.03em] tabular-nums">
                   {inr.format(s.value) + s.suffix}
                 </dd>
               </div>

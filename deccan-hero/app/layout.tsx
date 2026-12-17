@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { League_Gothic } from "next/font/google";
+import { IBM_Plex_Mono, League_Gothic } from "next/font/google";
 import "./globals.css";
 
 /*
@@ -23,6 +23,14 @@ const display = League_Gothic({
   display: "swap",
 });
 
+/* Data only: tracking IDs, specs, kilometres, times. */
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Deccan Freight Lines — Trucking from Hyderabad",
   description:
@@ -30,12 +38,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1C1B1F",
+  themeColor: "#0F1925",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} antialiased`}>
+    <html lang="en" className={`${display.variable} ${mono.variable} antialiased`}>
       <head>
         {/* Reopen at the top on reload (before the browser restores the old position). */}
         <script

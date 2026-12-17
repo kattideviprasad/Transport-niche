@@ -14,7 +14,7 @@ export default function Home() {
         <Hero />
 
         {/* Placeholder so there is room to scroll past the hero. */}
-        <section id="contact" className="relative bg-ink px-[var(--gutter)] pb-40 pt-32">
+        <section id="quote" className="relative bg-ink px-[var(--gutter)] pb-40 pt-32">
           <div className="grid max-w-[1180px] gap-10 md:grid-cols-[1.1fr_1fr] md:gap-20">
             <h2 className="text-[clamp(30px,3.4vw,48px)] font-bold leading-[1.06] tracking-[-0.025em] text-balance">
               Full loads, part loads and temperature-controlled freight, booked in one call.
