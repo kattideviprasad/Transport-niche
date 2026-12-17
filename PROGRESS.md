@@ -3,7 +3,7 @@
 Autonomous run started 2026-12-17. Rounds: 1 perf → 2 palette/identity → 3 sections → 4 polish/QA.
 
 ## Resume point
-- **Current:** Rounds 1–2 done (committed). Next is Round 3 (sections).
+- **Current:** Rounds 1–3 done (committed). Next is Round 4 (polish + QA, then push).
 - If interrupted: check `git log`. Every finished round has its own commit. Restart the first round without a commit.
 - Test scripts live in the session scratchpad (perf.py, layers.py, prof.py, shots.py). They are throwaway; the method is described below.
 
@@ -103,3 +103,61 @@ Autonomous run started 2026-12-17. Rounds: 1 perf → 2 palette/identity → 3 s
 
 ### Contact sheets
 `contact-sheets/round2-hero-desktop.jpg`, `round2-hero-mobile.jpg`, `round2-palette-styleguide.jpg`, `round2-mobile-menu.jpg`
+
+---
+
+## Round 3: the sections ✅
+
+Page order: **Hero (dusk)** → 01 Services → 02 Network → 03 Fleet → 04 Track → 05 The Night Run → 06 Hub + booking → 07 Quote → **Footer (dawn)**.
+
+### Images
+- `scripts/prep-images.mjs` (sharp) takes `../images/*.png`, crops **7% off the right and 7% off the bottom** to remove the Gemini sparkle, and exports **AVIF + WebP at 1200 / 2400 px** to `public/site/`. It also writes `lib/site-images.json` with each image's size and average colour, so there is no layout shift and a colour fills the space while loading.
+- I measured the sparkle in all 5 images first. It sat 3–6% from the right edge and 6–10% from the bottom. After cropping, I checked every corner visually: it is gone.
+- Sizes: 22–213 KB AVIF per image. Served through a small `<Picture>` component (`<picture>` with AVIF, a WebP fallback, lazy loading).
+
+### Sections (each with its own layout)
+| # | Section | Layout | Motion |
+|---|---|---|---|
+| 01 | **What we move** | Editorial split: a sticky title and image frame on the left, a big list of 5 services on the right (display name, one plain line, a mono spec in sodium) | Rows rise out of masks line by line. Hover, focus or tap makes a row active: its image crossfades in and an amber underline draws (transform). On mobile, a tap opens the image under the row |
+| 02 | **From Hyderabad to 64 cities** | Text and a lane list on the left, the India map on the right | Pinned on desktop: 10 lanes draw out from Hyderabad along the real NH corridors (nearest first), each city lights up, and the lane and city counters tick up. On mobile there is no pin and the lanes draw by themselves when the map comes into view |
+| 03 | **The fleet** | Horizontal track: the title, then 4 vehicle panels (photo, a specs table in mono, a big outlined class number rising behind the title) | Pinned horizontal scroll on desktop (transform only). Native swipe with scroll-snap on mobile |
+| 04 | **Where's my load?** | Form on the left, result panel on the right, clearly labelled "Demo: sample data, no live lookup" | Empty or wrong IDs get an inline message. A valid ID shows the route timeline: the amber progress line draws and a small truck drives to the current stop |
+| 05 | **The night run** | Full-bleed driver-cab photo; one big line, "While the city sleeps, 480 trucks keep moving."; 3 mono numbers | Parallax (transform), count-up (97.6%, 1,84,300 km last night, 64 cities), and headlight streaks (CSS transform) that run only while the band is on screen |
+| 06 | **How booking works** | The hub photo sticky on one side; on the other, 4 steps along a drawn road (asphalt strip with lane dashes) | The road line draws on scroll (scaleY). Each step's streetlight switches on as the line reaches it |
+| 07 | **Get a quote** | A narrow column with the title, WhatsApp and the night-desk number; the form in a panel | Front-end only. Fields: from/to (city suggestions), load type, weight, date, name, +91 mobile, WhatsApp opt-in. Inline errors (`aria-invalid`, `aria-describedby`), focus moves to the first error, then a success state: "We'll call you within the hour." |
+| — | **Delivered by dawn** (footer) | Dawn-highway photo; a dawn peach-to-gold panel; links, address, a full-width DECCAN wordmark | A night-ink layer lifts off the dawn photo as you reach it (opacity). Includes the one "Horn OK Please" truck-art detail (lotus and bunting, an SVG drawn by hand) |
+
+**Navbar:** links scroll through Lenis with an offset for the navbar. The active section is highlighted. On mobile there's a menu that closes on Escape and after a link is chosen.
+
+### The map
+- **Source:** Natural Earth 1:10m Admin-0 countries, **India point of view** (`ne_10m_admin_0_countries_ind`). It is **public domain**, and it draws India's official boundary: the whole of Jammu & Kashmir and Ladakh, as on Survey of India maps.
+- I looked at Survey of India's own vector file. It is free to download, but its terms don't clearly allow redistribution, so I used the public-domain file that draws the same outline. A caption under the map credits the source.
+- `scripts/make-map.mjs` projects and simplifies the outline to 16.6 KB. It keeps Lakshadweep and the Andaman & Nicobar Islands.
+- Routes run through real waypoint towns: NH44 north via Adilabad, Nagpur, Sagar and Gwalior to Delhi; NH44 south via Kurnool and Anantapur to Bengaluru; NH65 to Vijayawada and west via Solapur to Pune, with NH48 on to Mumbai; NH163 to Warangal; NH16 to Chennai, Visakhapatnam and Kolkata.
+- Road distances: 145 to 1,560 km.
+- **Perf:** the static outline and the routes are separate SVG layers, so drawing a route repaints only the routes layer.
+
+### Decisions
+- **Only one fleet photo exists**, so the 4 fleet panels frame different parts of it. The big class number makes each panel distinct.
+- **Image mapping for services:** FTL uses fleet-side, part load uses hub-night, cold chain uses reefer-interior, ODC uses a fleet-side crop, express uses driver-cab. Dawn-highway is kept for the footer, so dawn colours appear only there.
+- **The sample ID DFL-24-08317** always shows the Delhi lane, "in transit, past Nagpur". Other valid IDs pick one of 3 demo lanes from their digits.
+- **Copy is plain and specific:** real NH numbers, km, temperatures, payloads, Indian number format and sentence case. The brand, address and phone numbers are fictional and labelled as such.
+
+### Problems + fixes
+- The map script first produced 0 polygons: Douglas–Peucker fails on closed rings. Fixed by splitting each ring at its farthest point.
+- The first route curves looped at the Vijayawada junction. Fixed with a lower-tension spline.
+- The active nav link was wrong around the pinned sections. Fixed by refreshing the navbar's triggers after the pins (`refreshPriority: -1`).
+- On mobile the service row grid put the spec in the wrong column. Fixed with explicit grid placement on desktop and a single column on mobile.
+- The fleet number covered the spec table. It now rises above the title.
+- The Night Run numbers didn't start when the band first appeared. They now start as soon as they enter the viewport.
+
+### Checks
+- `tsc`, `eslint` (0 errors), and the production build all pass.
+- Interaction test (Playwright, desktop and mobile):
+  - Track: empty ID, wrong ID and the valid ID all behave correctly.
+  - Quote: an empty submit shows 7 errors and focuses the first field; a bad phone shows its error; a valid form shows the success state.
+  - Navigation: desktop nav and the mobile menu both scroll to the right section.
+  - **0 console errors.**
+
+### Contact sheets
+`contact-sheets/round3-sections-desktop.jpg`, `round3-sections-mobile.jpg`, `round3-fixes-*.jpg`, `round3-track-demo.jpg`, `round3-quote-success.jpg`, `round3-quote-errors-mobile.jpg`, `round3-network-map.jpg`, `round3-footer-dawn.jpg`

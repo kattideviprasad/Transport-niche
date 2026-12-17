@@ -35,6 +35,8 @@ export default function Navbar() {
           trigger: el,
           start: "top 55%",
           end: "bottom 55%",
+          // Measured after the pinned sections add their spacing.
+          refreshPriority: -1,
           onToggle: (self) => {
             if (self.isActive) setActive(id);
             else setActive((cur) => (cur === id ? null : cur));
