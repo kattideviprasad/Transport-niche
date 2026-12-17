@@ -211,3 +211,36 @@ Checked in Playwright with reduced motion emulated:
 Every section at 1512×982, 1920×1080 and 390×844 (2×):
 - `contact-sheets/round4-final-desktop.jpg`
 - `contact-sheets/round4-final-mobile.jpg`
+
+---
+
+## Final summary
+
+**Live:** https://transport-niche.vercel.app (deployed from `main` at commit `720a965`; it loaded with all 9 sections and 0 console errors).
+
+### What was built
+A complete one-page site for Deccan Freight Lines, a fictional Hyderabad trucking company. The story runs **dusk → the night run → dawn**:
+- **Hero:** the approved hero, unchanged in scene, timing and truck path. Only performance and chrome colours changed.
+- **01 What we move:** an editorial list of services; each row reveals its image.
+- **02 Network:** a pinned India map in India's official outline. 10 lanes draw out from Hyderabad along real NH corridors, with counters.
+- **03 Fleet:** horizontal pinned scroll through 4 truck classes, each with a mono specs table.
+- **04 Where's my load?:** a front-end tracking demo with validation. Try `DFL-24-08317`.
+- **05 The night run:** "While the city sleeps, 480 trucks keep moving.", with count-ups and headlight streaks.
+- **06 How booking works:** 4 steps on a road that draws as you scroll, and streetlights that switch on.
+- **07 Get a quote:** a full form with Indian mobile validation, WhatsApp opt-in and a success state.
+- **Footer, Delivered by dawn:** night lifts into dawn; the DECCAN wordmark and the Horn OK Please detail.
+
+### Before → after
+| | Before (hero only) | After |
+|---|---|---|
+| Worst frame, hero scroll, 1920, GPU | 219–342 ms | 18.7–47 ms |
+| Long tasks during hero scroll | 1–9 (up to 414 ms) | 0 |
+| Whole-page p95 while scrolling, 1920, GPU | — | 10.0–10.4 ms |
+| Lighthouse desktop (Perf / A11y / BP / SEO) | — | 95 / 100 / 96 / 100 |
+
+### Worth checking yourself
+1. **On your own PC (HD 530), scroll through the fleet section.** It's the heaviest section (p95 about 17 ms in my tests). If it stutters, the simple fix is to shorten the pin or drop the fleet photos to 1200 px.
+2. **The map:** please check you're happy with the outline and the route labels. It uses the Natural Earth India-view boundary (public domain), not Survey of India's own file, whose licence is unclear.
+3. **Placeholders to replace before real use:** the WhatsApp number `919000000000`, the night desk `+91 40 0000 0000` and the address. All are fictional and labelled as such on the page.
+4. **One photo for 4 fleet classes:** all 4 panels use different crops of fleet-side.png. Real photos of each truck class would make the fleet section much stronger.
+5. **Not done yet:** a mobile Lighthouse run and a test on a real phone. Mobile was checked only in emulation at 390×844.
