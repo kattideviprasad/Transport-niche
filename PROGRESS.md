@@ -3,7 +3,8 @@
 Autonomous run started 2026-12-17. Rounds: 1 perf → 2 palette/identity → 3 sections → 4 polish/QA.
 
 ## Resume point
-- **Current:** All 4 rounds done and committed. Pushed to `main` (see the final summary at the bottom).
+- **Current:** All 4 rounds done, plus the first review fixes (fleet, track, spacing), pushed to `main`.
+- **Resume here:** the 3 new fleet photos (`fleet-reefer.png`, `fleet-trailer.png`, `fleet-lcv.png`) were **not** in `images/` when the fixes were made. Once they are there, run `node scripts/prep-images.mjs` from `deccan-hero/` (it crops the sparkle and writes `lib/site-images.json`), then build, check the fleet screenshots, commit and push. The Fleet code already points at them and switches over automatically.
 - If interrupted: check `git log`. Every finished round has its own commit. Restart the first round without a commit.
 - Test scripts live in the session scratchpad (perf.py, layers.py, prof.py, shots.py). They are throwaway; the method is described below.
 
@@ -244,3 +245,36 @@ A complete one-page site for Deccan Freight Lines, a fictional Hyderabad truckin
 3. **Placeholders to replace before real use:** the WhatsApp number `919000000000`, the night desk `+91 40 0000 0000` and the address. All are fictional and labelled as such on the page.
 4. **One photo for 4 fleet classes:** all 4 panels use different crops of fleet-side.png. Real photos of each truck class would make the fleet section much stronger.
 5. **Not done yet:** a mobile Lighthouse run and a test on a real phone. Mobile was checked only in emulation at 390×844.
+
+---
+
+## Review fixes 1 (after the 1512×982 review)
+
+### 1. Fleet
+- **One photo per class:** 32-ft MXL uses fleet-side, 20-ft reefer uses fleet-reefer, 14-wheel trailer uses fleet-trailer, 19-ft LCV uses fleet-lcv. The component checks `lib/site-images.json`, and until a class photo has been processed it falls back to the old fleet-side crop. **The 3 new photos weren't in `images/` yet, so all 4 panels still show fleet-side.** The prep script picks up every PNG in `images/` and already crops the sparkle (7% right and bottom).
+- **Panel layout (desktop):** a 60/40 grid. The photo takes 60% of the panel at 4:3 (679×509 at 1512; 715×536 at 1920), and the specs sit beside it, bottom-aligned. Number and panel are centred together, so there's no empty band above or below.
+- **Class number:** sits behind the photo's top-right corner (z-index under the photo) and rises into the space above the panel. Measured on all 4 panels at all 3 sizes: **0 overlaps** with the title, text or table. The number's foot stays 112–134 px above the title on desktop.
+- **Mobile:** the number peeks above the photo and the rest of it is hidden behind the photo. Swipe with snap is unchanged.
+- **Scroll length:** 3,939 px at 1512 (was about 3,940) and 3,854 px at 1920 (was about 3,876). That's the same or shorter, done by narrowing the head column and the gaps.
+- **Perf** (this PC, production build, GPU on):
+  - Fleet pin scrolled on its own, 3 runs per size: **p95 9.9 ms at 1512, 10.1 ms at 1920**; max 18.7 ms.
+  - Whole page while scrolling: p95 11.3 ms at 1512 and 14.4 ms at 1920.
+  - In the whole-page run the fleet slice reads p95 17.5 ms. That run also counts the frames where the scrub is catching up and nothing new is drawn (the test browser idles at about 17.5 ms per frame), so the fleet-only number is the true one.
+  - One earlier run was slow everywhere (16 long tasks); the machine was busy, and the repeat was clean.
+
+### 2. Track
+- **The panel never starts empty.** It renders the sample shipment DFL-24-08317 with the input pre-filled. When the panel scrolls into view (top at 80% of the screen), the timeline plays once: the stops fade in, the amber line draws, and the truck drives to Nagpur. Verified at all 3 sizes: progress 40% (43% on mobile, where rows are taller) and the truck moved.
+- **Other IDs still work:** a new valid ID plays at once. An invalid ID now shows its inline error and leaves the last result visible, instead of blanking the panel.
+- **Reduced motion:** shown complete straight away.
+- **Spacing:** the Track bottom padding went from 160 to 96 px. The Night Run band is now 100svh instead of 110svh, and its content sits at the bottom.
+- **HYD 05** now sits directly above the Night Run title (24 px gap), like the other milestones, instead of alone at the top of the band.
+
+### 3. How booking works
+Measured: with the section top at the screen top, the milestone is at 160 px and the title at 242 px. The navbar ends at 73 px. Coming from a nav link (88 px offset), the title is at 330 px. On mobile the photo comes first and the title is at 558 px. **It never sits under the navbar, so no change was needed.**
+
+### Checks
+- `tsc`, `eslint` (0 errors; the one warning is in an old script) and the production build all pass. 0 console errors at 1512, 1920 and 390.
+- Contact sheets:
+  - `contact-sheets/fix1-fleet-track-booking-desktop.jpg` (all 4 fleet panels, the track auto demo and booking, at 1512 and 1920)
+  - `contact-sheets/fix1-fleet-track-booking-mobile.jpg` (390)
+  - `contact-sheets/fix1-nightrun-milestone.jpg`

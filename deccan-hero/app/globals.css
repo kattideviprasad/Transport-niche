@@ -703,27 +703,32 @@ html.lenis body {
     position: relative;
     flex: none;
     width: 86vw;
+    padding-top: 15vw;
     scroll-snap-align: start;
+  }
+  /* The class number sits behind the photo: only its top shows above it. */
+  .fleet-big {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    right: -0.02em;
+    font: 400 34vw/0.8 var(--font-display), "League Gothic", sans-serif;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(241 234 224 / 0.24);
+    pointer-events: none;
   }
   .fleet-photo {
     display: block;
     position: relative;
+    z-index: 1;
     aspect-ratio: 4 / 3;
     overflow: hidden;
     border-radius: 6px;
   }
   .fleet-info {
     position: relative;
+    z-index: 1;
     padding-top: 20px;
-  }
-  .fleet-big {
-    position: absolute;
-    right: 0;
-    top: 6px;
-    font: 400 30vw/0.8 var(--font-display), "League Gothic", sans-serif;
-    color: transparent;
-    -webkit-text-stroke: 1.5px rgb(241 234 224 / 0.22);
-    pointer-events: none;
   }
   @media (min-width: 1024px) {
     .fleet-track {
@@ -735,32 +740,36 @@ html.lenis body {
     }
     .fleet-head {
       flex: none;
-      width: min(34vw, 520px);
+      width: min(29vw, 440px);
       padding: 0 0 0 var(--gutter);
     }
     .fleet-list {
       overflow: visible;
-      gap: 6vw;
-      padding: 0 8vw 0 4vw;
+      gap: 3.5vw;
+      /* Top padding = half the number's rise, so number + panel sit centred. */
+      padding: min(15vh, 145px) 6vw 0 3vw;
     }
+    /* Photo 60% of the panel, specs beside it, both bottom-aligned. */
     .fleet-panel {
-      width: min(74vw, 1180px);
+      width: min(78vw, 1240px);
+      padding-top: 0;
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 48px;
+      grid-template-columns: 3fr 2fr;
+      column-gap: 48px;
       align-items: end;
     }
     .fleet-info {
-      padding: 0 0 8px;
+      padding: 0 0 4px;
     }
-    /* Rises out of the empty space above the title; only its foot sits behind it. */
+    /* Tucked behind the photo's top-right corner, rising into the space above
+       the panel; its foot stays above the title. */
     .fleet-big {
-      right: auto;
       top: auto;
-      left: -0.03em;
-      bottom: calc(100% - 0.36em);
-      font-size: 40vh;
-      -webkit-text-stroke: 1.5px rgb(241 234 224 / 0.2);
+      right: auto;
+      left: calc(60% - 0.32em);
+      bottom: calc(100% - 0.3em);
+      font-size: min(30vh, 290px);
+      -webkit-text-stroke: 1.5px rgb(241 234 224 / 0.22);
     }
   }
 
@@ -979,6 +988,13 @@ html.lenis body {
   }
   .fleet-big {
     position: absolute;
+  }
+  @media (min-width: 1024px) {
+    /* Room for the number rising above each panel. */
+    .fleet-list {
+      gap: 200px !important;
+      padding-top: 200px !important;
+    }
   }
   /* No streaks, no pulse, no parallax. */
   .nr-streaks,

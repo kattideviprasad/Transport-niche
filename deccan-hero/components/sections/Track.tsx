@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import Milestone from "../Milestone";
 
 type Stop = { place: string; note: string; time: string };
@@ -48,6 +48,7 @@ const LANES: Omit<Shipment, "id" | "current">[] = [
 ];
 
 const ID_RE = /^DFL-(\d{2})-(\d{5})$/;
+const SAMPLE = "DFL-24-08317";
 
 function lookup(raw: string): Shipment {
   const id = raw.toUpperCase();
@@ -62,14 +63,16 @@ export default function Track() {
   const root = useRef<HTMLElement>(null);
   const inputId = useId();
   const errId = useId();
-  const [value, setValue] = useState("");
+  // The panel never starts empty: it renders the sample shipment, and the
+  // timeline plays once when the panel scrolls into view. Later lookups play at once.
+  const [value, setValue] = useState(SAMPLE);
   const [error, setError] = useState<string | null>(null);
-  const [ship, setShip] = useState<Shipment | null>(null);
+  const [ship, setShip] = useState<Shipment>(() => lookup(SAMPLE));
+  const firstRun = useRef(true);
 
   // When a result renders, the amber line draws to the current stop and the truck drives there.
   useGSAP(
     () => {
-      if (!ship) return;
       const list = root.current!.querySelector<HTMLElement>(".trk-list")!;
       const top = list.getBoundingClientRect().top;
       // Dot centres relative to the list (one read pass, then writes).
@@ -88,9 +91,18 @@ export default function Track() {
       list.querySelector<HTMLElement>(".trk-truck")!.style.top = `${first - 13}px`;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const d = reduced ? 0 : 1.4;
-      gsap.fromTo(".trk-progress", { scaleY: 0 }, { scaleY: total ? (target - first) / total : 0, duration: d, ease: "power2.inOut", delay: reduced ? 0 : 0.2 });
-      gsap.fromTo(".trk-truck", { y: 0 }, { y: target - first, duration: d, ease: "power2.inOut", delay: reduced ? 0 : 0.2 });
-      gsap.fromTo(".trk-stop", { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, duration: reduced ? 0 : 0.45, stagger: 0.06, ease: "power2.out" });
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".trk-stop", { autoAlpha: 0, x: -8 }, { autoAlpha: 1, x: 0, duration: reduced ? 0 : 0.45, stagger: 0.06, ease: "power2.out" }, 0)
+        .fromTo(".trk-progress", { scaleY: 0 }, { scaleY: total ? (target - first) / total : 0, duration: d, ease: "power2.inOut" }, reduced ? 0 : 0.2)
+        .fromTo(".trk-truck", { y: 0 }, { y: target - first, duration: d, ease: "power2.inOut" }, "<");
+      if (firstRun.current && !reduced) {
+        // Auto demo: wait until the panel is on screen, then play once.
+        tl.progress(0);
+        ScrollTrigger.create({ trigger: list, start: "top 80%", once: true, onEnter: () => tl.play() });
+      } else {
+        tl.play();
+      }
+      firstRun.current = false;
     },
     { scope: root, dependencies: [ship], revertOnUpdate: true },
   );
@@ -100,12 +112,10 @@ export default function Track() {
     const v = value.trim().toUpperCase();
     if (!v) {
       setError("Enter a tracking ID, for example DFL-24-08317.");
-      setShip(null);
       return;
     }
     if (!ID_RE.test(v)) {
       setError("Tracking IDs look like DFL-24-08317: DFL, the year, then five digits.");
-      setShip(null);
       return;
     }
     setError(null);
@@ -113,14 +123,13 @@ export default function Track() {
     setShip(lookup(v));
   };
 
-  const status = ship
-    ? ship.current === ship.stops.length - 1
+  const status =
+    ship.current === ship.stops.length - 1
       ? "Delivered"
-      : `In transit, past ${ship.stops[ship.current].place.replace(/^Picked up, /, "")}`
-    : null;
+      : `In transit, past ${ship.stops[ship.current].place.replace(/^Picked up, /, "")}`;
 
   return (
-    <section ref={root} id="track" aria-labelledby="track-title" className="relative px-[var(--gutter)] py-28 md:py-40">
+    <section ref={root} id="track" aria-labelledby="track-title" className="relative px-[var(--gutter)] pb-20 pt-28 md:pb-24 md:pt-40">
       <div className="mx-auto grid max-w-[1400px] gap-14 md:grid-cols-12 md:gap-10">
         <div className="md:col-span-5">
           <div className="flex items-center gap-4">
@@ -176,12 +185,6 @@ export default function Track() {
 
         <div className="md:col-span-7">
           <div className="trk-panel" aria-live="polite">
-            {!ship ? (
-              <div className="flex min-h-[340px] flex-col justify-center">
-                <p className="text-[22px] font-bold tracking-[-0.02em]">Enter a tracking ID to see where your load is.</p>
-                <p className="mt-2 text-[15px] text-muted">You&rsquo;ll see every checkpoint with its time, and where the truck is now.</p>
-              </div>
-            ) : (
               <>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-line pb-5">
                   <div>
@@ -223,7 +226,6 @@ export default function Track() {
                   })}
                 </ol>
               </>
-            )}
           </div>
         </div>
       </div>
