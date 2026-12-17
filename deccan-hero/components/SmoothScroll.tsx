@@ -14,12 +14,15 @@ export default function SmoothScroll() {
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 0.9 });
+    const lenis = new Lenis({ autoRaf: false, lerp: 0.09, wheelMultiplier: 0.9 });
     lenis.scrollTo(0, { immediate: true, force: true });
     lenis.on("scroll", ScrollTrigger.update);
 
     const tick = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
+    // Lenis first (prioritize = true): it calls window.scrollTo, which forces a
+    // synchronous style/layout pass if GSAP has already written styles this tick.
+    // Scrolling first, then letting GSAP render, keeps that pass cheap.
+    gsap.ticker.add(tick, false, true);
     gsap.ticker.lagSmoothing(0);
 
     return () => {

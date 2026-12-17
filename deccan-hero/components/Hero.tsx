@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { DRIVE_FX, SWEEPS, placeRoad, startDriving } from "@/lib/drive";
 import { BOOST_ORIGIN, ORIGIN, depthScale, frame } from "@/lib/approach";
+import { cappedSizes } from "@/lib/sizes";
 import BigWord from "./BigWord";
 import { Cut, ImageSpace, RoadMarks, StreetlightSweep, TruckFog, Wheels } from "./DriveLayers";
 
@@ -14,7 +15,7 @@ import { Cut, ImageSpace, RoadMarks, StreetlightSweep, TruckFog, Wheels } from "
  * ------------------------------------------------------------------------- */
 
 const IMG = {
-  sizes: "110vw",
+  sizes: cappedSizes(110),
   quality: 82,
   fill: true,
   draggable: false,
@@ -23,8 +24,8 @@ const IMG = {
 function Plate({ day, night, alt = "" }: { day: string; night?: string; alt?: string }) {
   return (
     <>
-      <Image {...IMG} src={day} alt={alt} className="scene-img scene-day" data-day preload fetchPriority="high" loading="eager" />
-      {night && <Image {...IMG} src={night} alt="" className="scene-img scene-night" loading="eager" />}
+      <Image {...IMG} src={day} alt={alt} className="scene-img scene-day" data-day data-scene preload fetchPriority="high" loading="eager" />
+      {night && <Image {...IMG} src={night} alt="" className="scene-img scene-night" data-scene loading="eager" />}
     </>
   );
 }
@@ -232,12 +233,23 @@ export default function Hero() {
           .to(counter, { p: 1, duration: 1.8, ease: "power2.out", onUpdate: () => setStats(counter.p) }, 2.4);
       }
 
-      // Start once the day plates are decoded and the display font is in (max 2.5s wait).
-      const imgs = q("img[data-day]") as HTMLImageElement[];
-      const ready = Promise.all([
-        document.fonts.ready,
-        ...imgs.map((img) => (img.complete ? img.decode().catch(() => {}) : new Promise((r) => img.addEventListener("load", r, { once: true })))),
-      ]);
+      // Start once every scene plate (day AND night) is loaded and decoded, and the
+      // display font is in (max 2.5s wait). Decoding the night copies now means
+      // the evening -> night crossfade never stalls on a first-time decode.
+      const imgs = q("img[data-scene]") as HTMLImageElement[];
+      const decoded = (img: HTMLImageElement) =>
+        (img.complete ? Promise.resolve() : new Promise((r) => img.addEventListener("load", r, { once: true })))
+          .then(() => img.decode())
+          .catch(() => {});
+      const ready = Promise.all([document.fonts.ready, ...imgs.map(decoded)]);
+      // After the intro, layers that no longer move (no pointer parallax on touch
+      // screens) give up their will-change, so the GPU composites fewer layers.
+      intro.eventCallback("onComplete", () => {
+        if (window.matchMedia("(pointer: fine)").matches && !reduced) return;
+        q(".l-sky .scene-inner, .l-skyline .scene-inner, .l-road .scene-inner").forEach((el) => {
+          (el as HTMLElement).style.willChange = "auto";
+        });
+      });
       let started = false;
       const start = contextSafe!(() => {
         if (started) return;
@@ -257,8 +269,16 @@ export default function Hero() {
             y: gsap.quickTo(el, "y", { duration: 1.1, ease: "power3" }),
           };
         });
+        // Paused while the page scrolls (and while the hero is off-screen): the
+        // scroll story already moves the scene, and two writers per frame on the
+        // same big layers cost frames on weak GPUs.
+        let lastScroll = 0;
+        const onScroll = () => (lastScroll = performance.now());
+        window.addEventListener("scroll", onScroll, { passive: true });
         const onMove = (e: PointerEvent) => {
           if (intro.isActive() || intro.progress() < 1) return;
+          if (performance.now() - lastScroll < 180) return;
+          if (window.scrollY > (root.current?.offsetHeight ?? 0)) return;
           const nx = (e.clientX / window.innerWidth) * 2 - 1;
           const ny = (e.clientY / window.innerHeight) * 2 - 1;
           movers.forEach((m) => {
@@ -267,7 +287,10 @@ export default function Hero() {
           });
         };
         window.addEventListener("pointermove", onMove, { passive: true });
-        return () => window.removeEventListener("pointermove", onMove);
+        return () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("scroll", onScroll);
+        };
       });
 
       return () => {

@@ -64,7 +64,6 @@ html.lenis body {
 .scene-layer {
   position: absolute;
   inset: -1% -4% -9%;
-  will-change: transform;
   pointer-events: none;
 }
 .scene-layer > .scene-inner {
@@ -125,6 +124,18 @@ html.lenis body {
 }
 .road-floor-night {
   background: linear-gradient(to bottom, rgb(34 33 34), var(--ink) 360px);
+}
+/* Landscape framing never shows below the photo: don't build two huge layers for it. */
+@media (orientation: landscape) {
+  .road-floor {
+    display: none;
+  }
+}
+
+/* The word's SVG has overflow: visible, which made Chrome size its layer at
+   ~13000x8000 px. Clip to the stage box (the stage clips there anyway). */
+.l-word {
+  contain: paint;
 }
 
 /* Portrait: dark scrim behind the copy (bottom 35%). */
@@ -275,24 +286,13 @@ html.lenis body {
   }
 }
 
-/* Film grain: a static noise tile, shifted in steps (transform only). */
+/* Film grain: a static noise tile (no animation: one viewport-sized layer, drawn once). */
 .grain {
   position: absolute;
-  inset: -50%;
+  inset: 0;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.1 -0.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   opacity: 0.08;
   pointer-events: none;
-  animation: grain 0.9s steps(6) infinite;
-  will-change: transform;
-}
-@keyframes grain {
-  0% { transform: translate3d(0, 0, 0); }
-  17% { transform: translate3d(-3%, 2%, 0); }
-  33% { transform: translate3d(2%, -4%, 0); }
-  50% { transform: translate3d(-4%, -1%, 0); }
-  67% { transform: translate3d(4%, 3%, 0); }
-  83% { transform: translate3d(-1%, 4%, 0); }
-  100% { transform: translate3d(0, 0, 0); }
 }
 
 .vignette {
@@ -319,11 +319,10 @@ html.lenis body {
   display: block;
 }
 
-/* Navbar glass */
+/* Navbar: solid, no backdrop blur (a blur over layers that move every frame
+   re-samples them every frame). */
 .nav-pill {
-  background: rgb(28 27 31 / 0.6);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
+  background: rgb(28 27 31 / 0.86);
   box-shadow: inset 0 0 0 1px rgb(242 239 232 / 0.15);
 }
 
@@ -339,8 +338,3 @@ html.lenis body {
   transform: scale(0.97);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .grain {
-    animation: none;
-  }
-}

@@ -7,6 +7,7 @@
 
 import Image from "next/image";
 import { MOTION, LANE_POOLS, STUD_POOLS } from "@/lib/drive";
+import { cappedSizes } from "@/lib/sizes";
 
 export function ImageSpace({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={`image-space ${className}`}>{children}</div>;
@@ -44,11 +45,12 @@ export function Cut({
         src={`/hero/crop/${k}.png`}
         alt={alt}
         fill
-        sizes={`${vw}vw`}
+        sizes={cappedSizes(vw)}
         quality={82}
         draggable={false}
         className={imgClassName}
         loading="eager"
+        data-scene
         {...(day ? { preload: true, fetchPriority: "high" as const, "data-day": "" } : {})}
       />
     </div>
