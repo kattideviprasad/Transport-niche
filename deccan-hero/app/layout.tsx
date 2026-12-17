@@ -31,10 +31,30 @@ const mono = IBM_Plex_Mono({
   display: "swap",
 });
 
+const SITE = "https://transport-niche.vercel.app";
+const DESCRIPTION =
+  "Trucking from Hyderabad to 64 cities: full and part loads, 2–8 °C cold chain, over-dimensional cargo and 14-hour express lanes. 480 trucks, running through the night.";
+
 export const metadata: Metadata = {
-  title: "Deccan Freight Lines — Trucking from Hyderabad",
-  description:
-    "Full-truckload freight across 64 cities, from Hyderabad. 480 trucks, running 24/7.",
+  metadataBase: new URL(SITE),
+  title: "Deccan Freight Lines — trucking from Hyderabad, through the night",
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: SITE,
+    siteName: "Deccan Freight Lines",
+    title: "Deccan Freight Lines — day ends, delivery doesn't",
+    description: DESCRIPTION,
+    locale: "en_IN",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "A Deccan Freight Lines container truck on a highway at night, headlights on" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Deccan Freight Lines — day ends, delivery doesn't",
+    description: DESCRIPTION,
+    images: ["/og.jpg"],
+  },
 };
 
 export const viewport: Viewport = {

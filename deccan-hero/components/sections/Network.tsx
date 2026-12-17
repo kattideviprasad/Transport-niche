@@ -20,6 +20,7 @@ export default function Network() {
       const lanesEl = q("[data-lanes]")[0] as HTMLElement;
       const citiesEl = q("[data-cities]")[0] as HTMLElement;
       const N = MAP.routes.length;
+      const rows = q("[data-row]") as HTMLElement[];
       let shown = -1;
       const setCount = (p: number) => {
         const lanes = Math.min(N, Math.floor(p * N + 0.001));
@@ -34,12 +35,23 @@ export default function Network() {
       const build = (tl: gsap.core.Timeline) => {
         MAP.routes.forEach((_, i) => {
           tl.fromTo(q(`[data-route="${i}"]`), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1, ease: "none" }, i)
-            .fromTo(q(`[data-city="${i}"]`), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, i + 0.85)
-            .fromTo(q(`[data-row="${i}"]`), { opacity: 0.32 }, { opacity: 1, duration: 0.3, ease: "none" }, i + 0.85);
+            .fromTo(q(`[data-city="${i}"]`), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, i + 0.85);
         });
-        tl.eventCallback("onUpdate", () => setCount(Math.min(1, tl.time() / N)));
+        // Rows switch colour as their city lights up (both states pass 4.5:1; no faded text).
+        tl.eventCallback("onUpdate", () => {
+          const t = tl.time();
+          setCount(Math.min(1, t / N));
+          rows.forEach((r, i) => r.classList.toggle("is-lit", t >= i + 0.85));
+        });
         return tl;
       };
+
+      ScrollTrigger.create({
+        trigger: root.current,
+        start: "top bottom",
+        end: "bottom top",
+        toggleClass: { targets: root.current!, className: "is-live" },
+      });
 
       const mm = gsap.matchMedia();
       // Desktop: pinned, drawn by the scroll; the finished map holds a moment before unpinning.
@@ -58,7 +70,7 @@ export default function Network() {
       mm.add("(prefers-reduced-motion: reduce)", () => {
         gsap.set(q("[data-route]"), { strokeDashoffset: 0 });
         gsap.set(q("[data-city]"), { autoAlpha: 1 });
-        gsap.set(q("[data-row]"), { opacity: 1 });
+        rows.forEach((r) => r.classList.add("is-lit"));
         setCount(1);
       });
     },
@@ -97,7 +109,7 @@ export default function Network() {
 
             <ol className="mt-8 grid max-w-[420px] grid-cols-2 gap-x-8 border-t border-line pt-5 font-mono text-[13px]">
               {MAP.routes.map((r, i) => (
-                <li key={r.city} data-row={i} className="flex justify-between py-1">
+                <li key={r.city} data-row={i} className="net-row flex justify-between py-1">
                   <span>{r.city}</span>
                   <span className="text-muted">{inr.format(r.km)} km</span>
                 </li>

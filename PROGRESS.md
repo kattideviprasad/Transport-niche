@@ -3,7 +3,7 @@
 Autonomous run started 2026-12-17. Rounds: 1 perf → 2 palette/identity → 3 sections → 4 polish/QA.
 
 ## Resume point
-- **Current:** Rounds 1–3 done (committed). Next is Round 4 (polish + QA, then push).
+- **Current:** All 4 rounds done and committed. Pushed to `main` (see the final summary at the bottom).
 - If interrupted: check `git log`. Every finished round has its own commit. Restart the first round without a commit.
 - Test scripts live in the session scratchpad (perf.py, layers.py, prof.py, shots.py). They are throwaway; the method is described below.
 
@@ -161,3 +161,53 @@ Page order: **Hero (dusk)** → 01 Services → 02 Network → 03 Fleet → 04 T
 
 ### Contact sheets
 `contact-sheets/round3-sections-desktop.jpg`, `round3-sections-mobile.jpg`, `round3-fixes-*.jpg`, `round3-track-demo.jpg`, `round3-quote-success.jpg`, `round3-quote-errors-mobile.jpg`, `round3-network-map.jpg`, `round3-footer-dawn.jpg`
+
+---
+
+## Round 4: polish + QA ✅
+
+### Reduced motion (`prefers-reduced-motion: reduce`)
+Checked in Playwright with reduced motion emulated:
+- **0 pinned sections.** The hero is one screen tall and shows its final state. The fleet is a plain vertical list.
+- **No smooth scrolling.** Lenis is off.
+- **Everything is visible:** all 10 routes drawn, all cities lit, all lane rows lit, all 4 booking steps lit, and the night-run numbers at their final values.
+- **No decorative motion:** headlight streaks, the map pulse and the night-run parallax are all off.
+- **0 console errors.** Full-page capture: `contact-sheets/round4-reduced-motion-fullpage.jpg`.
+
+### Accessibility
+- **Lighthouse accessibility: 100.**
+- The first run flagged the network lane list: unlit rows were faded with opacity (1.8:1 contrast). Rows now switch colour instead: muted (6.7:1) when unlit, paper with the km in sodium when lit. I removed the opacity fades from text.
+- Every input has a label. Errors use `aria-invalid` and `aria-describedby`, and focus moves to the first error. The tracking result is `aria-live`.
+- Focus rings are visible. Section milestones have a label ("Section 4"). Images have alt text; decorative ones have empty alt.
+
+### SEO
+- Title, description, canonical URL, Open Graph and Twitter tags, `en_IN` locale.
+- **OG image** (`public/og.jpg`, 1200×630): rendered from the hero's night frame.
+- **Favicon:** an NH milestone stone (`app/icon.svg`), plus a 180 px Apple icon. The leftover Next.js `favicon.ico` was removed.
+- **Lighthouse SEO: 100.**
+
+### Performance
+- Below-the-hero images are lazy (`<picture>`, `loading=lazy`, AVIF).
+- The footer's dawn panel uses `content-visibility: auto`. I didn't use it on sections above or inside pins: it would change their measured height and break ScrollTrigger.
+- The map pulse and night-run streaks pause when off screen.
+
+**Lighthouse desktop** (production build, local): **Performance 95, Accessibility 100, Best practices 96, SEO 100.**
+- FCP 0.5 s, LCP 1.1 s, TBT 70 ms, CLS 0.001.
+- Best practices is 96 only because of "low-resolution images" on the hero plates. Lighthouse doesn't account for the plates being scaled up by the transform. The hero is approved and wasn't touched.
+
+**Whole-page scroll, 1920×1080, GPU on** (top to bottom with smooth scroll, about 17,300 px):
+
+| Measure | Run A | Run B |
+|---|---|---|
+| Frame time while scrolling: p50 / **p95** / p99 | 3.4 / **10.0** / 17.9 ms | 3.4 / **10.4** / 17.8 ms |
+| Frames over 20 ms while scrolling | 1 of 3,585 | 1 of 3,579 |
+| Long tasks (> 50 ms) | 1 (102 ms, at load) | 0 |
+
+- **p95 while scrolling is about 10 ms, under the 16.7 ms target.**
+- An earlier measure that included idle frames after the scroll stopped read 16.8–16.9 ms. The test browser idles at about 17.5 ms per frame when nothing changes (same in every section), so those frames are not real work. The table counts only frames while scrolling.
+- The heaviest section is the **pinned fleet**: p95 17.2–17.4 ms, max 19.7 ms. It moves one track about 3 screens wide; this is the area to watch on a weak GPU.
+
+### Screenshots
+Every section at 1512×982, 1920×1080 and 390×844 (2×):
+- `contact-sheets/round4-final-desktop.jpg`
+- `contact-sheets/round4-final-mobile.jpg`

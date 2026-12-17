@@ -952,3 +952,76 @@ html.lenis body {
     outline-color: var(--ink);
   }
 }
+
+/* ======================= Reduced motion ======================= */
+@media (prefers-reduced-motion: reduce) {
+  /* No pins: the fleet becomes a plain vertical list. */
+  .fleet-pin {
+    height: auto !important;
+  }
+  .fleet-track {
+    display: block !important;
+    width: auto !important;
+    transform: none !important;
+  }
+  .fleet-head {
+    width: auto !important;
+    padding: 96px var(--gutter) 32px !important;
+  }
+  .fleet-list {
+    display: grid !important;
+    gap: 72px !important;
+    overflow: visible !important;
+    padding: 24px var(--gutter) 96px !important;
+  }
+  .fleet-panel {
+    width: auto !important;
+  }
+  .fleet-big {
+    position: absolute;
+  }
+  /* No streaks, no pulse, no parallax. */
+  .nr-streaks,
+  .net-origin-ring {
+    display: none;
+  }
+  .nr-photo {
+    top: 0 !important;
+    height: 100% !important;
+  }
+  .svc-img,
+  .svc-underline,
+  .bk-glow,
+  .bk-lamp {
+    transition: none;
+  }
+}
+
+/* The pulse on the map only runs while the map is on screen. */
+.net-origin-ring {
+  animation-play-state: paused;
+}
+#network.is-live .net-origin-ring {
+  animation-play-state: running;
+}
+
+/* Far below the fold, nothing after it is scroll-measured: skip rendering until near. */
+.dawn-panel {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* Network lane list: unlit rows in muted (6.7:1), lit rows in paper with the km in sodium. */
+.net-row {
+  color: var(--muted);
+  transition: color 0.3s ease;
+}
+.net-row > span:last-child {
+  color: var(--muted);
+}
+.net-row.is-lit {
+  color: var(--paper);
+}
+.net-row.is-lit > span:last-child {
+  color: var(--sodium);
+}
